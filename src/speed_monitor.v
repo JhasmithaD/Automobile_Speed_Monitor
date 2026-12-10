@@ -1,3 +1,4 @@
+`default_nettype none
 // ============================================================
 // Automotive Overspeed Warning System - Verilog HDL
 // Window T = 3.6 * C / N  ->  pulse count per window = speed in km/h
@@ -5,8 +6,8 @@
 
 // 1. Synchronizer + glitch filter (3 equal samples) + rising-edge detector
 module sync_filter_edge (
-  input  clk, rst_n, din,
-  output pulse
+  input wire clk, rst_n, din,
+  output wire pulse
 );
   reg [1:0] sync;
   reg [2:0] hist;
@@ -25,7 +26,7 @@ endmodule
 
 // 2. Gate timer: one-cycle tick every GATE_CYCLES clocks
 module gate_timer #(parameter GATE_CYCLES = 7_320_000) (
-  input clk, rst_n,
+  input wire clk, rst_n,
   output reg tick
 );
   localparam W = $clog2(GATE_CYCLES);
@@ -38,7 +39,7 @@ endmodule
 
 // 3. Speed counter: pulses per window = speed in km/h (saturates at 255)
 module speed_counter (
-  input clk, rst_n, pulse, tick,
+  input wire clk, rst_n, pulse, tick,
   output reg [7:0] speed
 );
   reg [7:0] cnt;
@@ -53,7 +54,7 @@ endmodule
 
 // 4. Zone -> speed limit lookup
 module limit_select (
-  input  [1:0] zone,
+  input wire [1:0] zone,
   output reg [7:0] limit
 );
   always @(*)
@@ -67,10 +68,10 @@ endmodule
 
 // 5. Overspeed FSM (Moore) with persistence filter + hysteresis
 module overspeed_fsm (
-  input clk, rst_n, eval,
-  input  [7:0] speed, limit,
+  input wire clk, rst_n, eval,
+  input wire [7:0] speed, limit,
   output reg [1:0] state,
-  output violation_evt
+  output wire violation_evt
 );
   localparam SAFE = 2'd0, CAUTION = 2'd1, OVER = 2'd2, CRIT = 2'd3;
   reg prev_over;
@@ -105,9 +106,9 @@ endmodule
 
 // 6. Alert generator: LEDs + buzzer (2 Hz beep OVER, 8 Hz beep CRIT)
 module alert_gen #(parameter CLK_FREQ = 50_000_000) (
-  input clk, rst_n,
-  input  [1:0] state,
-  output led_green, led_yellow, led_red, buzzer
+  input wire clk, rst_n,
+  input wire [1:0] state,
+  output wire led_green, led_yellow, led_red, buzzer
 );
   localparam HALF = CLK_FREQ / 16;
   localparam W    = $clog2(HALF);
@@ -127,7 +128,7 @@ endmodule
 
 // 7. Violation counter (saturating)
 module violation_counter (
-  input clk, rst_n, evt,
+  input wire clk, rst_n, evt,
   output reg [7:0] count
 );
   always @(posedge clk or negedge rst_n)
@@ -141,12 +142,12 @@ module speed_monitor_top #(
   parameter WHEEL_CIRC_MM  = 1952,
   parameter PULSES_PER_REV = 48
 ) (
-  input  clk, rst_n, wheel_pulse,
-  input  [1:0] zone,
-  output [7:0] speed,
-  output [1:0] state,
-  output led_green, led_yellow, led_red, buzzer,
-  output [7:0] violations
+  input wire clk, rst_n, wheel_pulse,
+  input wire [1:0] zone,
+  output wire [7:0] speed,
+  output wire [1:0] state,
+  output wire led_green, led_yellow, led_red, buzzer,
+  output wire [7:0] violations
 );
   localparam [63:0] GATE_CYCLES =
     (64'd36 * CLK_FREQ * WHEEL_CIRC_MM + 64'd5000 * PULSES_PER_REV) /
